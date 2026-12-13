@@ -175,3 +175,30 @@ impl ReviewFetcher {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_convert_review_by_deleted_user() -> Result<(), Box<dyn std::error::Error>> {
+        let model: Review =
+            serde_json::from_str(include_str!("../testdata/review_deleted_user.json"))?;
+
+        let mut wtr = csv::Writer::from_writer(vec![]);
+        wtr.serialize(ReviewRec::from(model))?;
+        let output = String::from_utf8(wtr.into_inner()?)?;
+        let mut rdr = csv::Reader::from_reader(output.as_bytes());
+        let headers = rdr.headers()?.clone();
+        let record = rdr.records().next().ok_or("no record")??;
+        let user_id = headers
+            .iter()
+            .zip(record.iter())
+            .find(|(name, _)| *name == "user_id")
+            .map(|(_, value)| value);
+
+        assert_eq!(user_id, Some(""));
+
+        Ok(())
+    }
+}
