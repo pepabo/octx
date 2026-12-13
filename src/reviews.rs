@@ -23,7 +23,7 @@ pub struct Review {
     pub id: u64,
     pub node_id: String,
     pub html_url: Url,
-    pub user: User,
+    pub user: Option<User>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub body: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -47,7 +47,7 @@ pub struct ReviewRec {
     pub id: u64,
     pub node_id: String,
     pub html_url: Url,
-    pub user_id: i64,
+    pub user_id: Option<i64>,
     pub body: Option<String>,
     pub commit_id: Option<String>,
     pub state: Option<String>,
@@ -71,7 +71,7 @@ impl From<Review> for ReviewRec {
             id: from.id,
             node_id: from.node_id,
             html_url: from.html_url,
-            user_id: from.user.id.0 as i64,
+            user_id: from.user.map(|user| user.id.0 as i64),
             body: from.body,
             commit_id: from.commit_id,
             state: from.state,
