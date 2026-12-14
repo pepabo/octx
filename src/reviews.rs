@@ -23,7 +23,7 @@ pub struct Review {
     pub id: u64,
     pub node_id: String,
     pub html_url: Url,
-    pub user: User,
+    pub user: Option<User>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub body: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -47,7 +47,7 @@ pub struct ReviewRec {
     pub id: u64,
     pub node_id: String,
     pub html_url: Url,
-    pub user_id: i64,
+    pub user_id: Option<i64>,
     pub body: Option<String>,
     pub commit_id: Option<String>,
     pub state: Option<String>,
@@ -71,7 +71,7 @@ impl From<Review> for ReviewRec {
             id: from.id,
             node_id: from.node_id,
             html_url: from.html_url,
-            user_id: from.user.id.0 as i64,
+            user_id: from.user.map(|user| user.id.0 as i64),
             body: from.body,
             commit_id: from.commit_id,
             state: from.state,
@@ -172,6 +172,33 @@ impl ReviewFetcher {
                 page_opt = self.octocrab.get_page(&next).await?;
             }
         }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_convert_review_by_deleted_user() -> Result<(), Box<dyn std::error::Error>> {
+        let model: Review =
+            serde_json::from_str(include_str!("../testdata/review_deleted_user.json"))?;
+
+        let mut wtr = csv::Writer::from_writer(vec![]);
+        wtr.serialize(ReviewRec::from(model))?;
+        let output = String::from_utf8(wtr.into_inner()?)?;
+        let mut rdr = csv::Reader::from_reader(output.as_bytes());
+        let headers = rdr.headers()?.clone();
+        let record = rdr.records().next().ok_or("no record")??;
+        let user_id = headers
+            .iter()
+            .zip(record.iter())
+            .find(|(name, _)| *name == "user_id")
+            .map(|(_, value)| value);
+
+        assert_eq!(user_id, Some(""));
+
         Ok(())
     }
 }
